@@ -1,0 +1,1178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: transparent;
+    color: #E3E3E3;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+.camera-container {
+    background: #131314;
+    border: 1px solid #38393B;
+    border-radius: 24px;
+    padding: 16px;
+}
+
+.preview {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #202124;
+}
+
+video {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    display: block;
+}
+
+.status {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(0,0,0,0.75);
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 3;
+}
+
+.dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #FBBC04;
+    margin-right: 6px;
+}
+
+.quality {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: rgba(0,0,0,0.75);
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.scan-line {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #A8C7FA,
+        white,
+        #A8C7FA,
+        transparent
+    );
+    box-shadow: 0 0 16px #4285F4;
+    animation: scan 3s ease-in-out infinite;
+    pointer-events: none;
+    display: none;
+}
+
+@keyframes scan {
+    0%, 100% {
+        top: 8%;
+        opacity: 0.4;
+    }
+
+    50% {
+        top: 92%;
+        opacity: 1;
+    }
+}
+
+.zoom {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.75);
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.modes {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    padding: 22px 0 8px;
+}
+
+.mode {
+    background: none;
+    border: none;
+    color: #9AA0A6;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 10px 4px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.mode.active {
+    color: #A8C7FA;
+}
+
+.mode.active::after {
+    content: "";
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #A8C7FA;
+    margin: 7px auto 0;
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    padding: 14px 0 8px;
+}
+
+.control-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.control-button {
+    background: #252629;
+    color: #E3E3E3;
+    border: 1px solid #38393B;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.control-label {
+    color: #9AA0A6;
+    font-size: 12px;
+}
+
+.shutter {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid white;
+    box-shadow: inset 0 0 0 5px #131314;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.shutter:hover {
+    transform: scale(1.08);
+}
+
+.shutter:active {
+    transform: scale(0.92);
+}
+
+.shutter:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.caption {
+    text-align: center;
+    color: #9AA0A6;
+    font-size: 13px;
+    margin-top: 14px;
+    margin-bottom: 6px;
+}
+
+canvas {
+    display: none;
+}
+
+@media (max-width: 400px) {
+    .modes {
+        gap: 15px;
+    }
+
+    .camera-container {
+        padding: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scan-line {
+        animation: none;
+        top: 50%;
+    }
+}
+
+.countdown {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255,255,255,0.6);
+    color: white;
+    font-size: 72px;
+    font-weight: 600;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.shutter.counting {
+    background: #131314;
+    box-shadow: none;
+    position: relative;
+}
+
+.shutter.counting::after {
+    content: "";
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    background: white;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.control-button {
+    cursor: pointer;
+}
+
+.control-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.zoom {
+    border: none;
+    color: white;
+    cursor: pointer;
+    z-index: 6;
+}
+
+.zoom-panel {
+    position: absolute;
+    bottom: 62px;
+    left: 10%;
+    right: 10%;
+    background: rgba(19,19,20,0.9);
+    border: 1px solid #38393B;
+    border-radius: 16px;
+    padding: 14px;
+    display: none;
+    z-index: 6;
+}
+
+.zoom-panel input {
+    width: 100%;
+    accent-color: #A8C7FA;
+    cursor: pointer;
+}
+
+.zoom-presets {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    gap: 5px;
+}
+
+.zoom-preset {
+    background: #303134;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 7px 12px;
+    cursor: pointer;
+}
+
+.zoom-preset.active {
+    background: #A8C7FA;
+    color: #131314;
+}
+
+video {
+    transform-origin: center center;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="camera-container">
+
+    <div class="preview">
+
+        <video id="video"
+               autoplay
+               playsinline
+               muted>
+        </video>
+
+        <div class="status">
+            <span class="dot" id="dot"></span>
+            <span id="status">Starting camera...</span>
+        </div>
+
+        <div class="quality" id="quality">--</div>
+
+        <div class="scan-line" id="scanLine"></div>
+        <div class="countdown" id="countdown"></div>
+
+        <button class="zoom" id="zoomButton"
+                aria-label="Adjust camera zoom">
+            1×
+        </button>
+
+        <div class="zoom-panel" id="zoomPanel">
+
+            <input type="range"
+                   id="zoomSlider"
+                   aria-label="Zoom level"
+                   min="1"
+                   max="5"
+                   step="0.1"
+                   value="1">
+
+            <div class="zoom-presets">
+
+                <button class="zoom-preset active"
+                        data-zoom="1">1×</button>
+
+                <button class="zoom-preset"
+                        data-zoom="2">2×</button>
+
+                <button class="zoom-preset"
+                        data-zoom="3">3×</button>
+
+                <button class="zoom-preset"
+                        data-zoom="4">4×</button>
+
+                <button class="zoom-preset"
+                        data-zoom="5">5×</button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modes">
+
+        <button class="mode active"
+                data-mode="manual">
+            MANUAL
+        </button>
+
+        <button class="mode"
+                data-mode="timed">
+            TIMED
+        </button>
+
+  
+    </div>
+
+    <div class="controls">
+
+        <div class="control-item">
+
+            <button class="control-button"
+                    id="timerButton"
+                    aria-label="Timer"
+                    disabled>
+
+                <svg width="23" height="23"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round">
+
+                    <circle cx="12" cy="14" r="8"/>
+                    <path d="M12 10v4l3 2"/>
+                    <path d="M9 2h6"/>
+                    <path d="M12 2v4"/>
+                    <path d="M18 6l2 2"/>
+
+                </svg>
+
+            </button>
+
+            <span class="control-label" id="timerLabel">5 sec</span>
+
+        </div>
+
+        <div class="control-item">
+
+            <button class="shutter"
+                    id="capture"
+                    aria-label="Capture photograph"
+                    disabled>
+            </button>
+
+        </div>
+
+        <div class="control-item">
+
+            <button class="control-button"
+                    id="switchButton"
+                    aria-label="Switch camera"
+                    disabled>
+
+                <svg width="23" height="23"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="M20 7H4l4-4"/>
+                    <path d="M4 17h16l-4 4"/>
+                    <path d="M20 7v5"/>
+                    <path d="M4 17v-5"/>
+
+                </svg>
+
+            </button>
+
+            <span class="control-label">Switch</span>
+
+        </div>
+
+    </div>
+
+    <div class="caption" id="caption">
+        Tap the shutter to capture
+    </div>
+
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const capture = document.getElementById("capture");
+const status = document.getElementById("status");
+const dot = document.getElementById("dot");
+const quality = document.getElementById("quality");
+const scanLine = document.getElementById("scanLine");
+const caption = document.getElementById("caption");
+
+let stream = null;
+const switchButton = document.getElementById("switchButton");
+
+let availableCameras = [];
+let currentCameraId = null;
+let cameraStarting = false;
+let currentMode = "manual";
+const zoomButton = document.getElementById("zoomButton");
+const zoomPanel = document.getElementById("zoomPanel");
+const zoomSlider = document.getElementById("zoomSlider");
+
+let zoomLevel = 1;
+let zoomPanelOpen = false;
+
+const timerButton = document.getElementById("timerButton");
+const timerLabel = document.getElementById("timerLabel");
+const countdown = document.getElementById("countdown");
+
+const timerOptions = [2, 5, 10];
+
+let timerIndex = 1;
+let captureDelay = 5;
+let countdownInterval = null;
+
+const motionCanvas = document.createElement("canvas");
+
+motionCanvas.width = 160;
+motionCanvas.height = 120;
+
+const motionContext = motionCanvas.getContext(
+    "2d",
+    { willReadFrequently: true }
+);
+
+let smartInterval = null;
+let previousGray = null;
+let motionDetected = false;
+let stableSince = null;
+
+let motionThreshold = 0.02;
+let stabilityDuration = 400;
+function sendMessage(type, data = {}) {
+
+    window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: type,
+        ...data
+    }, "*");
+
+}
+
+function resizeComponent() {
+
+    sendMessage("streamlit:setFrameHeight", {
+        height: document.body.scrollHeight + 8
+    });
+
+}
+
+async function startCamera(deviceId = null) {
+
+    if (cameraStarting) {
+        return;
+    }
+
+    cameraStarting = true;
+
+    cancelCountdown();
+    stopSmartCapture();
+
+    capture.disabled = true;
+    timerButton.disabled = true;
+    switchButton.disabled = true;
+
+    status.textContent = "Starting camera...";
+    dot.style.background = "#FBBC04";
+
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+        video.srcObject = null;
+    }
+
+    const startTime = performance.now();
+
+    try {
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                ...(deviceId ? {
+                    deviceId: { exact: deviceId }
+                } : {}),
+                width: { ideal: 1280 },
+                height: { ideal: 960 },
+                frameRate: { ideal: 30 }
+            },
+            audio: false
+        });
+
+        video.srcObject = stream;
+
+        await video.play();
+        currentCameraId = stream
+            .getVideoTracks()[0]
+            .getSettings().deviceId;
+
+        try {
+
+            const devices =
+                await navigator.mediaDevices.enumerateDevices();
+
+            availableCameras = devices.filter(
+                device => device.kind === "videoinput"
+            );
+
+        } catch (error) {
+
+            availableCameras = [];
+
+        }
+
+        switchButton.disabled =
+            availableCameras.length < 2;
+
+        switchButton.title =
+            availableCameras.length < 2
+                ? "Only one camera available"
+                : "Switch camera";
+
+        const elapsed = (
+            (performance.now() - startTime) / 1000
+        ).toFixed(2);
+
+        status.textContent =
+            "Camera ready · " + elapsed + "s";
+
+        dot.style.background = "#34A853";
+
+        const height = video.videoHeight;
+
+        if (height >= 1080) {
+            quality.textContent = "FHD";
+        } else if (height >= 720) {
+            quality.textContent = "HD";
+        } else {
+            quality.textContent = height + "p";
+        }
+
+        capture.disabled = false;
+        timerButton.disabled = currentMode !== "timed";
+
+        if (currentMode === "smart") {
+            startSmartCapture();
+        }
+
+        scanLine.style.display = "block";
+
+        resizeComponent();
+
+    } catch (error) {
+
+        status.textContent =
+            "Camera error: " + error.message;
+
+        dot.style.background = "#EA4335";
+
+        capture.disabled = true;
+        timerButton.disabled = true;
+
+        switchButton.disabled =
+            availableCameras.length < 2;
+
+        resizeComponent();
+
+    } finally {
+
+        cameraStarting = false;
+
+    }
+
+}
+
+switchButton.addEventListener("click", async function() {
+
+    if (
+        cameraStarting ||
+        availableCameras.length < 2
+    ) {
+        return;
+    }
+
+    const currentIndex = availableCameras.findIndex(
+        camera => camera.deviceId === currentCameraId
+    );
+
+    const nextIndex =
+        (currentIndex + 1) % availableCameras.length;
+
+    const nextCamera = availableCameras[nextIndex];
+
+    await startCamera(nextCamera.deviceId);
+
+});
+
+function setZoom(value) {
+
+    zoomLevel = Math.max(
+        1,
+        Math.min(5, Number(value))
+    );
+
+    video.style.transform =
+        `scale(${zoomLevel})`;
+
+    zoomButton.textContent =
+        Number(zoomLevel.toFixed(1)) + "×";
+
+    zoomSlider.value = zoomLevel;
+
+    document.querySelectorAll(".zoom-preset")
+        .forEach(button => {
+
+            button.classList.toggle(
+                "active",
+                Number(button.dataset.zoom) === zoomLevel
+            );
+
+        });
+
+    previousGray = null;
+    motionDetected = false;
+    stableSince = null;
+
+}
+
+zoomButton.addEventListener("click", function() {
+
+    zoomPanelOpen = !zoomPanelOpen;
+
+    zoomPanel.style.display =
+        zoomPanelOpen ? "block" : "none";
+
+});
+
+zoomSlider.addEventListener("input", function() {
+
+    setZoom(zoomSlider.value);
+
+});
+
+document.querySelectorAll(".zoom-preset")
+    .forEach(button => {
+
+        button.addEventListener("click", function() {
+
+            setZoom(button.dataset.zoom);
+
+        });
+
+    });
+
+function stopSmartCapture() {
+
+    clearInterval(smartInterval);
+
+    smartInterval = null;
+    previousGray = null;
+    motionDetected = false;
+    stableSince = null;
+
+}
+
+function startSmartCapture() {
+
+    stopSmartCapture();
+
+    if (!stream || !video.videoWidth) {
+        return;
+    }
+
+    status.textContent = "Waiting for object";
+
+    dot.style.background = "#4285F4";
+
+    caption.textContent =
+        "Move an object into the camera view";
+
+    smartInterval = setInterval(
+        detectMotion,
+        80
+    );
+
+}
+
+function detectMotion() {
+
+    if (
+        currentMode !== "smart" ||
+        !video.videoWidth
+    ) {
+        return;
+    }
+
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+
+    const regionWidth = width * 0.5 / zoomLevel;
+    const regionHeight = height * 0.5 / zoomLevel;
+
+    motionContext.drawImage(
+        video,
+        (width - regionWidth) / 2,
+        (height - regionHeight) / 2,
+        regionWidth,
+        regionHeight,
+        0,
+        0,
+        160,
+        120
+    );
+
+    const pixels = motionContext.getImageData(
+        0,
+        0,
+        160,
+        120
+    ).data;
+
+    const gray = new Uint8Array(160 * 120);
+
+    for (let i = 0; i < gray.length; i++) {
+
+        const index = i * 4;
+
+        gray[i] =
+            pixels[index] * 0.299 +
+            pixels[index + 1] * 0.587 +
+            pixels[index + 2] * 0.114;
+
+    }
+
+    if (previousGray === null) {
+
+        previousGray = gray;
+
+        return;
+
+    }
+
+
+    let changedPixels = 0;
+
+    for (let i = 0; i < gray.length; i++) {
+
+        if (
+            Math.abs(gray[i] - previousGray[i]) > 25
+        ) {
+            changedPixels++;
+        }
+
+    }
+
+    previousGray = gray;
+
+    const motionScore =
+        changedPixels / gray.length;
+
+    const now = performance.now();
+
+    if (motionScore > motionThreshold) {
+
+        motionDetected = true;
+
+        stableSince = null;
+
+        status.textContent = "Movement detected";
+
+        dot.style.background = "#FBBC04";
+
+        caption.textContent =
+            "Hold the object still";
+
+    } else if (motionDetected) {
+
+        if (stableSince === null) {
+
+            stableSince = now;
+
+        }
+
+        status.textContent = "Stabilizing";
+
+        dot.style.background = "#A8C7FA";
+
+        if (
+            now - stableSince >= stabilityDuration
+        ) {
+
+            stopSmartCapture();
+
+            status.textContent = "Object captured";
+
+            dot.style.background = "#34A853";
+
+            caption.textContent =
+                "Tap the shutter to scan again";
+
+            capture.disabled = false;
+
+            takePhoto();
+
+        }
+
+    }
+
+}
+
+
+function takePhoto() {
+
+    if (!video.videoWidth || !video.videoHeight) {
+        return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const context = canvas.getContext("2d");
+
+    const sourceWidth = video.videoWidth / zoomLevel;
+    const sourceHeight = video.videoHeight / zoomLevel;
+
+    const sourceX =
+        (video.videoWidth - sourceWidth) / 2;
+
+    const sourceY =
+        (video.videoHeight - sourceHeight) / 2;
+
+    context.drawImage(
+        video,
+        sourceX,
+        sourceY,
+        sourceWidth,
+        sourceHeight,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    zoomPanelOpen = false;
+    zoomPanel.style.display = "none";
+
+    const photograph = canvas.toDataURL(
+        "image/jpeg",
+        0.95
+    );
+
+
+    sendMessage("streamlit:setComponentValue", {
+        value: {
+            photo: photograph,
+            mode: currentMode
+        },
+        dataType: "json"
+    });
+
+}
+
+function cancelCountdown() {
+
+    clearInterval(countdownInterval);
+
+    countdownInterval = null;
+
+    countdown.style.display = "none";
+
+    capture.classList.remove("counting");
+
+    timerButton.disabled =
+        !stream || currentMode !== "timed";
+
+    if (stream) {
+        status.textContent = "Camera ready";
+        dot.style.background = "#34A853";
+    }
+
+    if (currentMode === "timed") {
+        caption.textContent =
+            "Tap the shutter to start the timer";
+    }
+
+}
+
+function startCountdown() {
+
+    const deadline =
+        performance.now() + captureDelay * 1000;
+
+    countdown.style.display = "flex";
+
+    capture.classList.add("counting");
+
+    timerButton.disabled = true;
+
+    status.textContent = "Capture starting";
+
+    dot.style.background = "#FBBC04";
+
+    caption.textContent =
+        "Tap the shutter to cancel";
+
+    function updateCountdown() {
+
+        const remaining = Math.ceil(
+            (deadline - performance.now()) / 1000
+        );
+
+        if (remaining <= 0) {
+
+            cancelCountdown();
+
+            takePhoto();
+
+            return;
+
+        }
+
+        countdown.textContent = remaining;
+
+    }
+
+    countdownInterval = setInterval(
+        updateCountdown,
+        50
+    );
+
+    updateCountdown();
+
+}
+
+timerButton.addEventListener("click", function() {
+
+    timerIndex =
+        (timerIndex + 1) % timerOptions.length;
+
+    captureDelay = timerOptions[timerIndex];
+
+    timerLabel.textContent = captureDelay + " sec";
+
+});
+
+document.querySelectorAll(".mode").forEach(button => {
+
+    button.addEventListener("click", function() {
+
+        cancelCountdown();
+        stopSmartCapture();
+
+        document.querySelectorAll(".mode").forEach(item => {
+            item.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        currentMode = button.dataset.mode;
+
+        if (currentMode === "manual") {
+
+            caption.textContent =
+                "Tap the shutter to capture";
+
+        } else if (currentMode === "timed") {
+
+            caption.textContent =
+                "Tap the shutter to start the timer";
+
+        } else {
+
+            startSmartCapture();
+
+        }
+
+        capture.disabled = !stream;
+
+        timerButton.disabled =
+            !stream || currentMode !== "timed";
+
+        resizeComponent();
+
+    });
+
+});
+
+capture.addEventListener("click", function() {
+
+    if (!stream || !video.videoWidth) {
+        return;
+    }
+
+    if (currentMode === "manual") {
+
+        takePhoto();
+
+    } else if (currentMode === "timed") {
+
+        if (countdownInterval !== null) {
+
+            cancelCountdown();
+
+        } else {
+
+            startCountdown();
+
+        }
+
+    } else if (currentMode === "smart") {
+
+        startSmartCapture();
+
+    }
+
+});
+
+window.addEventListener("pagehide", function() {
+    stopSmartCapture();
+    clearInterval(countdownInterval);
+
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+    }
+
+});
+window.addEventListener("message", function(event) {
+
+    if (
+        event.source !== window.parent ||
+        event.data?.type !== "streamlit:render"
+    ) {
+        return;
+    }
+
+    const args = event.data.args || {};
+
+    const newThreshold = Number(
+        args.motion_threshold ?? 0.02
+    );
+
+    const newDuration = Number(
+        args.stability_duration ?? 400
+    );
+
+    if (
+        motionThreshold !== newThreshold ||
+        stabilityDuration !== newDuration
+    ) {
+        motionThreshold = newThreshold;
+        stabilityDuration = newDuration;
+
+        stableSince = null;
+    }
+
+});
+
+new ResizeObserver(resizeComponent).observe(document.body);
+
+sendMessage("streamlit:componentReady", {
+    apiVersion: 1
+});
+
+resizeComponent();
+
+startCamera();
+
+</script>
+
+</body>
+</html>
